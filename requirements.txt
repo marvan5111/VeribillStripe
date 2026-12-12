@@ -1,0 +1,4 @@
+fastapi
+uvicorn
+python-dotenv
+stripe==17.1.0
