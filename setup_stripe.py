@@ -14,8 +14,8 @@ METERS = {
 
 # event_name -> (price lookup key, amount in cents, .env variable)
 PRICES = {
-    "veribill_verified_fix": ("veribill_verified_fix_v1", 300, "PRICE_VERIFIED_FIX"),
-    "veribill_failed_attempt": ("veribill_failed_attempt_v1", 5, "PRICE_FAILED_ATTEMPT"),
+    "veribill_verified_fix": ("veribill_verified_fix_v2", 10000, "PRICE_VERIFIED_FIX"),
+    "veribill_failed_attempt": ("veribill_failed_attempt_v2", 100, "PRICE_FAILED_ATTEMPT"),
 }
 
 
