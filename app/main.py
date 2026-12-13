@@ -210,7 +210,7 @@ def run_ai(request: Request):
         src = ask_gemini()
     except Exception as e:
         raise HTTPException(502, "The AI call failed: " + str(e))
-    return {"message": "Gemini wrote a fix. " + bill_run(row, src)}
+    return {"message": "Gemini wrote a fix. " + bill_run(row, src) + "\n\nCode written by the AI:\n" + src}
 
 
 @app.post("/api/run/{kind}")
@@ -375,7 +375,7 @@ button:hover{background:#eee}button:disabled{opacity:.4;cursor:wait}
 @media(max-width:700px){.grid{grid-template-columns:1fr}}
 .card{border:1px solid #ccc;border-radius:10px;padding:12px 14px;overflow-x:auto}
 .card h3{margin:0 0 8px;font-size:15px}
-#log div{font-size:13px;padding:2px 0;font-family:monospace}.bad{color:#b00020}
+#log div{font-size:13px;padding:2px 0;font-family:monospace;white-space:pre-wrap}.bad{color:#b00020}.caught{color:#b00020;font-weight:bold;background:#fdecea;padding:4px;border-radius:4px}.ok{color:#0a6b2d;font-weight:bold}
 .tag{font-size:12px;background:#fff3cd;padding:2px 8px;border-radius:6px}
 table{width:100%;border-collapse:collapse;font-size:13px}td{padding:3px 4px;border-bottom:1px solid #eee;vertical-align:top}
 </style></head><body>
@@ -385,10 +385,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:3px 4px;bord
 <span class="tag">Real AI agent (Gemini). Simulated clock and usage for the demo</span></div>
 <div class="card">
 <button onclick="call('/api/signup','Opening Stripe Checkout')">1. Sign up (UK test card)</button>
-<button onclick="call('/api/run/ai','Asking Gemini to fix the bug')">Real AI fix (Gemini)</button>
-<button onclick="call('/api/run/good','Running a good fix')">2. Good fix</button>
-<button onclick="call('/api/run/fail','Running a failing fix')">Failed fix</button>
-<button onclick="call('/api/run/cheat','Running a cheating fix')">Cheating fix</button><br>
+<button onclick="call('/api/run/ai','Asking Gemini to fix the bug')">2. Real AI fix (Gemini)</button>
+<button onclick="call('/api/run/good','Running a good fix')">Sample good fix</button>
+<button onclick="call('/api/run/fail','Running a failing fix')">Sample failing fix</button>
+<button onclick="call('/api/run/cheat','Running a cheating fix')">Sample cheating fix</button><br>
 <button onclick="call('/api/skip','Skipping ahead')">Skip 25 days</button>
 <button onclick="call('/api/month','Closing the month (up to 2 minutes)')">3. Close the month</button>
 <button onclick="openInvoice()">Open latest invoice</button>
@@ -406,7 +406,7 @@ const $ = id => document.getElementById(id);
 let invoices = [];
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function money(n){return '$'+Number(n).toFixed(2);}
-function log(msg,bad){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString()+'  '+msg;if(bad)d.className='bad';$('log').prepend(d);}
+function log(msg,bad){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString()+'  '+msg;if(bad)d.className='bad';else if(msg.indexOf('CAUGHT')>=0)d.className='caught';else if(msg.indexOf('verified')>=0)d.className='ok';$('log').prepend(d);}
 function setBusy(b){document.querySelectorAll('button').forEach(x=>x.disabled=b);}
 async function call(path,label){
   setBusy(true);log(label+'...');
