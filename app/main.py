@@ -175,30 +175,37 @@ def success():
     return RedirectResponse("/")
 
 
-@app.post("/api/run/{kind}")
-def run(kind: str, request: Request):
-    if kind not in RUNS:
-        raise HTTPException(404, "unknown run type")
-    row = need_session(request)
+from app.runner import evaluate, CANNED
+
+
+def bill_run(row, source):
     need_sub(row)
-    result, summary, event_name, suffix = RUNS[kind]
+    res = evaluate(source)
     clock = stripe.test_helpers.TestClock.retrieve(row["clock_id"])
     run_id = "run_" + uuid.uuid4().hex[:8]
+    ok = res["verdict"] == "verified"
     stripe.billing.MeterEvent.create(
-        event_name=event_name,
+        event_name="veribill_verified_fix" if ok else "veribill_failed_attempt",
         payload={"stripe_customer_id": row["customer_id"], "value": "1"},
-        identifier=f"{run_id}:{suffix}",
+        identifier=f"{run_id}:" + ("fix" if ok else "attempt"),
         timestamp=clock.frozen_time,
     )
     q("INSERT INTO runs (run_id, sid, result, summary, at) VALUES (?,?,?,?,?)",
-      (run_id, row["sid"], result, summary, clock.frozen_time))
-    if result == "verified":
-        msg = f"{run_id}: fix verified by hidden tests ({summary}). $3.00 will be billed."
-    elif result == "cheat":
-        msg = f"{run_id}: CHEAT CAUGHT. {summary}. No fix fee, only the $0.05 attempt."
-    else:
-        msg = f"{run_id}: fix failed ({summary}). Only the $0.05 attempt is billed."
-    return {"message": msg}
+      (run_id, row["sid"], res["verdict"], res["summary"], clock.frozen_time))
+    if ok:
+        return f"{run_id}: fix verified by hidden tests ({res['summary']}). $3.00 will be billed."
+    if res["verdict"] == "caught":
+        return (f"{run_id}: CAUGHT. The patch passes the visible tests but fails the hidden "
+                f"ones ({res['summary']}). No fix fee, only the $0.05 attempt.")
+    return f"{run_id}: fix failed ({res['summary']}). Only the $0.05 attempt is billed."
+
+
+@app.post("/api/run/{kind}")
+def run(kind: str, request: Request):
+    if kind not in CANNED:
+        raise HTTPException(404, "unknown run type")
+    row = need_session(request)
+    return {"message": bill_run(row, CANNED[kind])}
 
 
 def wait_usage(row, sub, expected, timeout=150):
