@@ -193,7 +193,7 @@ def bill_run(row, source):
     q("INSERT INTO runs (run_id, sid, result, summary, at) VALUES (?,?,?,?,?)",
       (run_id, row["sid"], res["verdict"], res["summary"], clock.frozen_time))
     if ok:
-        return f"{run_id}: fix verified by hidden tests ({res['summary']}). $100.00 will be billed."
+        return f"{run_id}: fix verified by hidden tests ({res['summary']}). $50.00 will be billed."
     if res["verdict"] == "caught":
         return (f"{run_id}: CAUGHT. The patch passes the visible tests but fails the hidden "
                 f"ones ({res['summary']}). No fix fee, only the $1.00 attempt.")
@@ -251,7 +251,7 @@ def month(request: Request):
     sub = need_sub(row)
     log = []
     pend = q("SELECT result FROM runs WHERE sid=? AND invoice IS NULL", (row["sid"],))
-    expected = sum(10000 if r["result"] == "verified" else 100 for r in pend) / 100
+    expected = sum(5000 if r["result"] == "verified" else 100 for r in pend) / 100
     if not wait_usage(row, sub, expected):
         raise HTTPException(409, "Stripe is still counting the usage. Wait a minute and click again.")
     log.append(f"Usage counted by Stripe: ${expected:.2f}")
@@ -318,8 +318,8 @@ def regress(request: Request):
     note = stripe.CreditNote.create(
         invoice=inv.id,
         lines=[{"type": "custom_line_item", "description": f"VeriBill warranty: {r['run_id']}",
-                "quantity": 1, "unit_amount": 10000}],
-        credit_amount=10000,
+                "quantity": 1, "unit_amount": 5000}],
+        credit_amount=5000,
         memo=f"Warranty credit: {r['run_id']} broke again within 7 days",
         reason="product_unsatisfactory",
         metadata={"run_id": r["run_id"]},
@@ -327,7 +327,7 @@ def regress(request: Request):
     )
     q("UPDATE runs SET credited=1 WHERE run_id=?", (r["run_id"],))
     return {"message": f"Regression on {r['run_id']} ({days:.1f} days after the fix). "
-                       f"Credit note {note.id}: $100.00 goes off the next bill."}
+                       f"Credit note {note.id}: $50.00 goes off the next bill."}
 
 
 @app.get("/api/status")
@@ -380,7 +380,7 @@ button:hover{background:#eee}button:disabled{opacity:.4;cursor:wait}
 table{width:100%;border-collapse:collapse;font-size:13px}td{padding:3px 4px;border-bottom:1px solid #eee;vertical-align:top}
 </style></head><body>
 <h1>VeriBill</h1>
-<div class="card" style="margin:10px 0;background:#f4faf4"><b>For software teams in the US and UK.</b> Fixing one failing test costs an engineer about $500 of time (our estimate). With VeriBill you pay <b>$100</b> only when hidden tests prove the fix, and <b>$1</b> for a failed attempt.</div>
+<div class="card" style="margin:10px 0;background:#f4faf4"><b>For software teams in the US and UK.</b> Fixing one failing test costs an engineer about $500 of time (our estimate). With VeriBill you pay <b>$50</b> only when hidden tests prove the fix, and <b>$1</b> for a failed attempt.</div>
 <div class="sub">An AI agent fixes your failing test. You pay only when hidden tests prove the fix, and Stripe credits you back if it breaks again within 7 days.
 <span class="tag">Real AI agent (Gemini). Simulated clock and usage for the demo</span></div>
 <div class="card">
